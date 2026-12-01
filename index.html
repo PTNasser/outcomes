@@ -1,0 +1,1267 @@
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Outcome Measures Hub — Ta'heel</title></head><body>
+<style>
+/* Layout concept: fixed left rail grouped by specialty + a filter field; the
+   right pane renders one scale at a time as a self-contained worksheet —
+   instructions, live calculator, banded interpretation, and a source citation. */
+:root{
+  --bg:#F6F4EF; --surface:#FFFFFF; --surface-2:#EFEAE0; --border:#DAD3C4;
+  --ink:#1C2321; --ink-dim:#5B6460; --teal:#1F6F6B; --teal-ink:#0F3E3B; --teal-tint:#DCEDEC;
+  --gold:#B08D3E; --gold-tint:#F1EADA;
+  --good:#1E7A4C; --good-tint:#E3F3EA; --warn:#9A6B12; --warn-tint:#FBF0DA; --bad:#B23B2E; --bad-tint:#FBE6E2;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --display: 'Fraunces', Georgia, serif;
+  --body: 'Public Sans', -apple-system, Segoe UI, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15191A; --surface:#1D2324; --surface-2:#242B2C; --border:#333C3D;
+    --ink:#EAEFEC; --ink-dim:#9FB0AB; --teal:#4FB3AC; --teal-ink:#BFEAE5; --teal-tint:#1C3634;
+    --gold:#D8B465; --gold-tint:#332A16;
+    --good:#4BC98A; --good-tint:#113224; --warn:#E0B64B; --warn-tint:#332A10; --bad:#F08270; --bad-tint:#3A1A15;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15191A; --surface:#1D2324; --surface-2:#242B2C; --border:#333C3D;
+  --ink:#EAEFEC; --ink-dim:#9FB0AB; --teal:#4FB3AC; --teal-ink:#BFEAE5; --teal-tint:#1C3634;
+  --gold:#D8B465; --gold-tint:#332A16;
+  --good:#4BC98A; --good-tint:#113224; --warn:#E0B64B; --warn-tint:#332A10; --bad:#F08270; --bad-tint:#3A1A15;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);margin:0;padding:0 16px;padding-block:0;min-height:100%}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+.tabular{font-variant-numeric:tabular-nums}
+a{color:var(--teal-ink)}
+
+#app{max-width:1180px;margin:0 auto;padding-block:20px 48px;display:flex;flex-direction:column;gap:16px}
+
+/* ---- header ---- */
+.hero{display:flex;flex-direction:column;gap:6px;padding:18px 20px;border:1px solid var(--border);border-radius:14px;background:linear-gradient(135deg,var(--teal-tint),var(--surface));}
+.hero .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal-ink)}
+.hero h1{font-size:28px;color:var(--teal-ink)}
+.hero p{margin:2px 0 0;color:var(--ink-dim);font-size:14px;max-width:62ch}
+
+/* ---- shell: sidebar + content ---- */
+.shell{display:flex;gap:16px;align-items:flex-start}
+.rail{flex:0 0 272px;position:sticky;top:12px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 24px);overflow:auto}
+.search{display:flex;align-items:center;gap:8px;border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:8px 10px}
+.search input{border:0;background:transparent;outline:0;color:var(--ink);font-family:var(--body);font-size:14px;width:100%}
+.group{border:1px solid var(--border);border-radius:12px;background:var(--surface);overflow:hidden}
+.group summary{cursor:pointer;list-style:none;padding:10px 12px;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-dim);display:flex;justify-content:space-between;align-items:center}
+.group summary::-webkit-details-marker{display:none}
+.group summary::after{content:'+';font-family:var(--body);font-size:15px}
+.group[open] summary::after{content:'\2212'}
+.group .items{display:flex;flex-direction:column;border-top:1px solid var(--border)}
+.navitem{text-align:left;border:0;background:transparent;color:var(--ink);padding:9px 12px;font-size:13.5px;cursor:pointer;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;align-items:center}
+.navitem:last-child{border-bottom:0}
+.navitem:hover{background:var(--surface-2)}
+.navitem.active{background:var(--teal-tint);color:var(--teal-ink);font-weight:600}
+.navitem .tag{font-family:var(--mono);font-size:9.5px;padding:2px 6px;border-radius:999px;border:1px solid var(--border);color:var(--ink-dim);white-space:nowrap}
+.navitem.active .tag{border-color:var(--teal);color:var(--teal-ink)}
+
+.content{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px}
+.card{border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:18px 20px}
+
+/* ---- scale header ---- */
+.scale-head{display:flex;flex-direction:column;gap:8px}
+.scale-head .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid var(--border);color:var(--ink-dim)}
+.pill.teal{background:var(--teal-tint);color:var(--teal-ink);border-color:transparent}
+.scale-head h2{font-size:22px;color:var(--ink)}
+.blurb{color:var(--ink-dim);font-size:14.5px;line-height:1.55;max-width:74ch}
+
+.banner{border-radius:10px;padding:10px 14px;font-size:13.5px;line-height:1.5;display:flex;gap:8px}
+.banner.caution{background:var(--warn-tint);color:var(--warn);border:1px solid color-mix(in srgb, var(--warn) 35%, transparent)}
+.banner.info{background:var(--teal-tint);color:var(--teal-ink);border:1px solid color-mix(in srgb, var(--teal) 30%, transparent)}
+
+/* ---- calculator body ---- */
+.itemrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)}
+.itemrow:last-child{border-bottom:0}
+.itemrow .label{font-size:13.5px}
+.itemrow .label .n{color:var(--ink-dim);font-family:var(--mono);font-size:11px;margin-right:6px}
+select, input[type=number]{font-family:var(--body);font-size:13.5px;background:var(--surface-2);color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:6px 8px}
+select{min-width:168px}
+input[type=number]{width:100px}
+.segrow{display:flex;gap:6px;flex-wrap:wrap}
+.seg{border:1px solid var(--border);background:var(--surface-2);color:var(--ink);padding:6px 10px;border-radius:8px;font-size:12.5px;cursor:pointer;font-family:var(--mono)}
+.seg.on{background:var(--teal);border-color:var(--teal);color:#fff}
+
+.field{display:flex;flex-direction:column;gap:4px;max-width:360px}
+.field label{font-size:12.5px;color:var(--ink-dim)}
+.field .hint{font-size:11.5px;color:var(--ink-dim)}
+
+.score-box{display:flex;align-items:baseline;gap:10px;padding:14px 16px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);flex-wrap:wrap}
+.score-box .big{font-family:var(--mono);font-size:30px;font-weight:600}
+.score-box .of{color:var(--ink-dim);font-size:14px}
+.badge{font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;padding:4px 10px;border-radius:999px}
+.badge.good{background:var(--good-tint);color:var(--good)}
+.badge.warn{background:var(--warn-tint);color:var(--warn)}
+.badge.bad{background:var(--bad-tint);color:var(--bad)}
+.badge.neutral{background:var(--teal-tint);color:var(--teal-ink)}
+
+.reset-btn,.copy-btn{font-family:var(--body);font-size:12.5px;border:1px solid var(--border);background:var(--surface);color:var(--ink);padding:7px 12px;border-radius:8px;cursor:pointer}
+.reset-btn:hover,.copy-btn:hover{background:var(--surface-2)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap}
+
+.section-title{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);margin:2px 0 4px}
+.sections-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.sec-card{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--surface-2)}
+.sec-card .lbl{font-size:12.5px;color:var(--ink-dim);margin-bottom:6px}
+
+.grade-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.grade-card{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--surface-2);cursor:pointer;font-size:12.5px;line-height:1.4}
+.grade-card b{display:block;font-family:var(--mono);font-size:13px;margin-bottom:3px}
+.grade-card.sel{border-color:var(--teal);background:var(--teal-tint);color:var(--teal-ink)}
+
+footer.cite{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--ink-dim);border-top:1px dashed var(--border);padding-top:10px;margin-top:4px}
+
+@media (max-width: 860px){
+  .shell{flex-direction:column}
+  .rail{position:static;flex:1 1 auto;width:100%;max-height:none}
+}
+
+/* ---- patient details bar ---- */
+.patient{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 14px;border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:14px 18px;align-items:end}
+.patient .field{max-width:none}
+.patient input[type=text],.patient input[type=date]{font-family:var(--body);font-size:13.5px;background:var(--surface-2);color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:7px 9px;width:100%}
+.patient .hint{grid-column:1/-1;font-size:12px;color:var(--ink-dim)}
+.print-btn{font-family:var(--body);font-size:12.5px;border:1px solid var(--teal);background:var(--teal);color:#fff;padding:7px 14px;border-radius:8px;cursor:pointer}
+.print-btn:hover{filter:brightness(1.1)}
+.print-only{display:none}
+
+/* ---- print layout: a clean one-scale sheet for the patient file ---- */
+@media print{
+  :root,:root:not([data-theme="light"]),:root[data-theme="dark"]{
+    --bg:#fff;--surface:#fff;--surface-2:#fff;--border:#9aa3a0;--ink:#000;--ink-dim:#333;
+    --teal:#1F6F6B;--teal-ink:#0F3E3B;--teal-tint:#fff;--good:#1E7A4C;--good-tint:#fff;
+    --warn:#7a5200;--warn-tint:#fff;--bad:#B23B2E;--bad-tint:#fff;color-scheme:light;
+  }
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{padding:0;background:#fff}
+  #app{max-width:none;padding-block:0;gap:10px}
+  .hero,.patient,.rail,.toolbar,.search{display:none!important}
+  .shell{display:block}
+  .content{gap:10px}
+  .print-only{display:block}
+  .card{border:1px solid #9aa3a0;border-radius:6px;padding:10px 12px;break-inside:auto}
+  .itemrow{break-inside:avoid;padding:5px 0}
+  .section-title{break-after:avoid}
+  .seg:not(.on){display:none}
+  .seg.on{background:#fff!important;color:#000!important;border:1.5px solid #000;font-weight:700}
+  .grade-card:not(.sel){display:none}
+  .grade-card.sel{border:1.5px solid #000;background:#fff}
+  select{appearance:none;-webkit-appearance:none;border:0;background:none;padding:0;min-width:0;font-weight:600;color:#000}
+  input[type=number]{border:0;border-bottom:1px solid #000;border-radius:0;background:none;width:70px;font-weight:600;color:#000}
+  textarea{border:1px solid #9aa3a0!important;background:#fff!important;color:#000!important}
+  .score-box{border:1.5px solid #000;background:#fff}
+  .banner{border:1px solid #9aa3a0;background:#fff}
+  .pheader{border-bottom:2px solid #1F6F6B;padding-bottom:8px;margin-bottom:4px}
+  .pheader .clinic{font-family:var(--display);font-size:16px;color:#0F3E3B;font-weight:600}
+  .pheader table{width:100%;border-collapse:collapse;margin-top:6px;font-size:12px}
+  .pheader td{border:1px solid #9aa3a0;padding:4px 6px}
+  .pheader td.k{background:#eef3f2;font-weight:600;width:16%}
+  .pfooter{margin-top:14px;font-size:12px;display:flex;gap:24px;justify-content:space-between}
+  .pfooter span{flex:1;border-top:1px solid #000;padding-top:4px}
+  a{color:#000;text-decoration:none}
+}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<div id="app">
+  <div class="hero">
+    <span class="eyebrow">Ta'heel &middot; مركز تأهيل للعلاج الطبيعي</span>
+    <h1>Outcome Measures Hub</h1>
+    <p>Every standardized scale referenced across the seven PT assessment forms, each with its own worksheet: purpose, administration notes, a live calculator, and banded interpretation. Enter the patient details, score the scale, then press "Print report" for a clean sheet for the patient file (or "Copy printable report" to paste into another system). Nothing is sent to a server.</p>
+    <p style="margin-top:2px;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;color:var(--ink-dim)">تصميم: ناصر الحربي &middot; Designed by Nasser Al-Harbi</p>
+  </div>
+
+  <div class="patient" id="patientBar">
+    <div class="field"><label for="pName">Patient name · اسم المريض</label><input type="text" id="pName" autocomplete="off"></div>
+    <div class="field"><label for="pFile">File no. · رقم الملف</label><input type="text" id="pFile" autocomplete="off"></div>
+    <div class="field"><label for="pDate">Date · التاريخ</label><input type="date" id="pDate"></div>
+    <div class="field"><label for="pTherapist">Therapist · الأخصائي</label><input type="text" id="pTherapist" autocomplete="off"></div>
+    <p class="hint">These details appear on the printed sheet only. They are never saved or sent anywhere, and are cleared when the page is reloaded.</p>
+  </div>
+
+  <div class="print-only pheader" id="printHeader"></div>
+
+  <div class="shell">
+    <nav class="rail" id="rail">
+      <div class="search"><span aria-hidden="true">⌕</span><input id="filterInput" placeholder="Filter scales…" autocomplete="off"></div>
+      <div id="groups"></div>
+    </nav>
+    <main class="content" id="content"></main>
+  </div>
+  <div class="print-only pfooter"><span>Therapist signature · توقيع الأخصائي</span><span>Date · التاريخ</span></div>
+</div>
+
+<script>
+'use strict';
+
+/* =========================================================================
+   DATA — one entry per scale. type drives which generic renderer is used.
+   caution: shown as an amber banner (copyright / certification notes).
+   ========================================================================= */
+const CATS = [
+  {id:'shared', label:'Shared / General'},
+  {id:'ped', label:'Pediatric (Form 2)'},
+  {id:'amp', label:'Amputation (Form 3)'},
+  {id:'neuro', label:'Neurological (Form 4)'},
+  {id:'ortho', label:'Orthopedic / MSK (Form 6)'},
+  {id:'wh', label:"Women's Health (Form 7)"},
+];
+
+function band(min,max,label,cls){ return {min,max,label,cls}; }
+
+const SCALES = [
+// ---------------- SHARED ----------------
+{id:'nprs', cat:'shared', name:'Numeric Pain Rating Scale (NPRS)', type:'grade',
+ blurb:'Self-reported pain intensity on an 11-point scale. The single most used pain measure across every form in this set.',
+ source:'https://en.wikipedia.org/wiki/Pain_scale', sourceLabel:'Reference — Pain scale overview',
+ options:Array.from({length:11},(_,i)=>({value:i,label:String(i)})),
+ gradeNote:'0 = no pain at all · 10 = worst pain imaginable',
+ bandsOnValue:[band(0,0,'No pain','good'),band(1,3,'Mild','good'),band(4,6,'Moderate','warn'),band(7,10,'Severe','bad')]},
+
+{id:'wongbaker', cat:'shared', name:'Wong-Baker FACES Pain Scale', type:'grade',
+ blurb:'Facial-expression pain scale for children and patients who cannot reliably use a numeric scale.',
+ source:'https://wongbakerfaces.org/', sourceLabel:'Official — wongbakerfaces.org',
+ options:[{value:0,label:'0 — No hurt'},{value:2,label:'2 — Hurts a little bit'},{value:4,label:'4 — Hurts a little more'},{value:6,label:'6 — Hurts even more'},{value:8,label:'8 — Hurts a whole lot'},{value:10,label:'10 — Hurts worst'}],
+ gradeNote:'Ask the patient to pick the face that best matches how they feel.',
+ bandsOnValue:[band(0,0,'No pain','good'),band(2,4,'Mild','good'),band(6,6,'Moderate','warn'),band(8,10,'Severe','bad')]},
+
+{id:'flacc', cat:'shared', name:'FLACC Behavioral Pain Scale', type:'items', maxPerItem:2, higherWorse:true,
+ blurb:'Observational pain scale for infants and non-verbal patients, scored 0–2 across five behavioral categories.',
+ source:'https://childrenshealthireland.ie/documents/988/Pain-FLACC-Revised-June-2017.pdf', sourceLabel:'FLACC scoring guide (CHI)',
+ items:[
+  {label:'Face', opts:['No particular expression / smile','Occasional grimace or frown, withdrawn','Frequent to constant quivering chin, clenched jaw']},
+  {label:'Legs', opts:['Normal position / relaxed','Uneasy, restless, tense','Kicking or legs drawn up']},
+  {label:'Activity', opts:['Lying quietly, normal position, moves easily','Squirming, shifting, tense','Arched, rigid or jerking']},
+  {label:'Cry', opts:['No cry (awake or asleep)','Moans or whimpers, occasional complaint','Crying steadily, screams, frequent complaints']},
+  {label:'Consolability', opts:['Content, relaxed','Reassured by touch/talk, distractible','Difficult to console or comfort']},
+ ],
+ bands:[band(0,0,'No pain / relaxed','good'),band(1,3,'Mild discomfort','good'),band(4,6,'Moderate pain','warn'),band(7,10,'Severe pain','bad')]},
+
+{id:'berg', cat:'shared', name:'Berg Balance Scale (BBS)', type:'items', maxPerItem:4, higherWorse:false,
+ blurb:'14-item performance measure of functional balance, widely used across neuro, geriatric, orthopedic and amputation caseloads.',
+ source:'https://www.sralab.org/rehabilitation-measures/berg-balance-scale', sourceLabel:'Shirley Ryan AbilityLab — Berg Balance Scale',
+ caution:'Each item is scored 0 (unable) – 4 (normal) against the official timed/graded criteria; this worksheet totals your scores and does not replace the full administration manual.',
+ items:['Sitting to standing','Standing unsupported','Sitting unsupported, feet on floor','Standing to sitting','Transfers','Standing with eyes closed','Standing with feet together','Reaching forward with outstretched arm','Picking up object from the floor','Turning to look behind (left/right)','Turning 360 degrees','Placing alternate foot on stool','Standing with one foot in front','Standing on one leg'].map(l=>({label:l,opts:['0 — Unable / maximal assistance','1 — Needs close supervision or help','2 — Able with moderate difficulty / verbal cueing','3 — Able with minimal difficulty','4 — Normal / independent']})),
+ bands:[band(41,56,'Low fall risk — independent','good'),band(21,40,'Medium fall risk — walks with assistance','warn'),band(0,20,'High fall risk — wheelchair-bound range','bad')]},
+
+{id:'tug', cat:'shared', name:'Timed Up and Go (TUG)', type:'time',
+ blurb:'Time (seconds) to rise from a chair, walk 3 metres, turn, return and sit down. A quick, broadly-used fall-risk and mobility screen.',
+ source:'https://www.sralab.org/sites/default/files/downloads/2025-01/Timed%20Up%20and%20Go.pdf', sourceLabel:'Shirley Ryan AbilityLab — TUG protocol',
+ unitLabel:'seconds', step:'0.1',
+ bands:[band(0,9.9,'Normal, freely mobile','good'),band(10,19.9,'Mostly independent','good'),band(20,29.9,'Variable mobility — may need assistance','warn'),band(30,999,'Impaired mobility — high dependency/fall risk','bad')],
+ note:'A cut-off of ≥13.5 s is also commonly cited as an increased fall-risk threshold in community-dwelling older adults (Shumway-Cook 2000).'},
+
+{id:'tenmwt', cat:'shared', name:'10-Meter Walk Test (10MWT)', type:'distanceTime',
+ blurb:'Gait speed over a 10 m walkway (with acceleration/deceleration zones), converted to m/s and a community-ambulation category.',
+ source:'https://www.sralab.org/rehabilitation-measures/10-meter-walk-test', sourceLabel:'Shirley Ryan AbilityLab — 10MWT',
+ distanceLabel:'Distance walked', distanceDefault:10, distanceUnit:'m',
+ timeLabel:'Time taken', timeUnit:'seconds',
+ speedBands:[band(0,0.39,'Household ambulator','bad'),band(0.4,0.79,'Limited community ambulator','warn'),band(0.8,99,'Community ambulator','good')]},
+
+{id:'sixmwt', cat:'shared', name:'6-Minute Walk Test (6MWT)', type:'distance',
+ blurb:'Total distance walked in 6 minutes on a flat course — a functional-capacity and endurance measure.',
+ source:'https://www.sralab.org/rehabilitation-measures/6-minute-walk-test', sourceLabel:'Shirley Ryan AbilityLab — 6MWT',
+ unitLabel:'metres', step:'1',
+ note:'No universal severity band — compare against age/sex/height-predicted norms (e.g. Enright & Sherrill 1998) or the patient\'s own baseline.'},
+
+// ---------------- PEDIATRIC ----------------
+{id:'gmfm', cat:'ped', name:'GMFM-88 (Gross Motor Function Measure)', type:'gmfm',
+ blurb:'Observational, criterion-referenced measure of gross motor function in children with cerebral palsy and related conditions. Scored item-by-item (88 items, 0–3 each) across 5 dimensions, then converted to a % per dimension and a Total Score.',
+ source:'https://canchild.ca/resources/44-gross-motor-function-measure-gmfm', sourceLabel:'CanChild — GMFM',
+ caution:'GMFM-88/66 is a copyrighted, manual-based instrument (Russell, Rosenbaum et al.). Score each item strictly from the official manual/item descriptions and training — this worksheet reproduces only the official item counts, dimension maxima and the published 0–3 scoring key, not the copyrighted item text itself.',
+ dimensions:[
+  {label:'A — Lying & Rolling', count:17, max:51},
+  {label:'B — Sitting', count:20, max:60},
+  {label:'C — Crawling & Kneeling', count:14, max:42},
+  {label:'D — Standing', count:13, max:39},
+  {label:'E — Walking, Running & Jumping', count:24, max:72},
+ ],
+ bandsNote:'Total Score % = average of the five dimension %s (dimension % = raw dimension total ÷ dimension max × 100). Used mainly to track change over time, not as a severity cut-off.'},
+
+{id:'gmfcs', cat:'ped', name:'GMFCS — Gross Motor Function Classification System', type:'descriptor',
+ blurb:'5-level classification of self-initiated movement ability in cerebral palsy, by age band. Select a level for a quick-reference description.',
+ source:'https://en.wikipedia.org/wiki/Gross_Motor_Function_Classification_System', sourceLabel:'Reference — GMFCS overview (see CanChild for the official E&R forms)',
+ options:[
+  {value:'I',label:'Level I',desc:'Walks without limitations; can run and jump but with reduced speed, balance and coordination.'},
+  {value:'II',label:'Level II',desc:'Walks without assistive devices; limitations walking outdoors and in the community.'},
+  {value:'III',label:'Level III',desc:'Walks using a hand-held mobility device indoors; may use wheeled mobility outdoors/in the community.'},
+  {value:'IV',label:'Level IV',desc:'Self-mobility with limitations; children are transported or use powered mobility outdoors/in the community.'},
+  {value:'V',label:'Level V',desc:'Self-mobility severely limited even with assistive technology; transported in a manual wheelchair.'},
+ ]},
+
+{id:'pdms2', cat:'ped', name:'PDMS-2 (Peabody Developmental Motor Scales, 2nd Ed.)', type:'pdms2',
+ blurb:'Standardized, norm-referenced test of gross and fine motor development in children birth–5 years, scored across 6 subtests that roll up into Gross Motor, Fine Motor and Total Motor Quotients.',
+ source:'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12734087/', sourceLabel:'PMC — PDMS-2 overview (official Pearson kit required to administer)',
+ caution:'PDMS-2 is a commercial, copyrighted instrument (Pearson) requiring the purchased kit/manual and normative tables to administer, raw-score, and convert to standard scores/quotients correctly. This worksheet logs your raw score per subtest and the resulting quotients from the official conversion tables — it does not calculate them.',
+ ageRange:'Birth – 71 months (5 years 11 months)',
+ subtests:[
+  {id:'reflexes', label:'Reflexes', desc:'Automatic reactions to environmental stimuli — administered only up to 11 months of age.'},
+  {id:'stationary', label:'Stationary', desc:'Ability to sustain control of the body within its center of gravity, e.g. maintaining a posture.'},
+  {id:'locomotion', label:'Locomotion', desc:'Ability to move from one place to another — crawling, walking, running, jumping, hopping.'},
+  {id:'objmanip', label:'Object Manipulation', desc:'Ability to manipulate balls — catching, throwing, kicking (administered from 12 months).'},
+  {id:'grasping', label:'Grasping', desc:'Ability to use the hands — reaching, grasping and releasing objects of varying size.'},
+  {id:'vmi', label:'Visual-Motor Integration', desc:'Ability to use visual-perceptual skills for complex eye-hand coordination tasks, e.g. building with blocks, copying shapes, cutting.'},
+ ]},
+
+{id:'bayley', cat:'ped', name:'Bayley Scales of Infant and Toddler Development', type:'guide',
+ blurb:'Comprehensive standardized assessment of infant/toddler development across cognitive, language and motor domains.',
+ source:'https://en.wikipedia.org/wiki/Bayley_Scales_of_Infant_Development', sourceLabel:'Reference overview (official Pearson kit required)',
+ caution:'Proprietary, examiner-certified instrument (Pearson). This page is a result log only — administer from the official kit.',
+ maxScore:null, scoreLabel:'Composite scores (Cognitive / Language / Motor)', freeText:true},
+
+{id:'pbs', cat:'ped', name:'Pediatric Balance Scale', type:'items', maxPerItem:4, higherWorse:false,
+ blurb:'Berg Balance Scale items adapted and validated for children, same 0–4 item scoring and 56-point total.',
+ source:'https://www.apta.org/patient-care/evidence-based-practice-resources/test-measures/pediatric-balance-scale-for-down-syndrome-ds', sourceLabel:'APTA — Pediatric Balance Scale',
+ items:['Sitting to standing','Standing unsupported','Sitting unsupported, feet on floor','Standing to sitting','Transfers','Standing with eyes closed','Standing with feet together','Reaching forward with outstretched arm','Picking up object from the floor','Turning to look behind (left/right)','Turning 360 degrees','Placing alternate foot on stool','Standing with one foot in front','Standing on one leg'].map(l=>({label:l,opts:['0 — Unable / maximal assistance','1 — Needs close supervision or help','2 — Able with moderate difficulty / verbal cueing','3 — Able with minimal difficulty','4 — Normal / independent']})),
+ bands:[band(41,56,'Low fall risk','good'),band(21,40,'Medium fall risk','warn'),band(0,20,'High fall risk','bad')]},
+
+// ---------------- AMPUTATION ----------------
+{id:'amp', cat:'amp', name:'Amputee Mobility Predictor (AMPPRO)', type:'guide',
+ blurb:'21-item performance test of static/dynamic balance, transfers and gait, used to predict prosthetic ambulation potential and K-level.',
+ source:'https://www.apta.org/patient-care/evidence-based-practice-resources/test-measures/amputee-mobility-predictor-prosthesis-amppro', sourceLabel:'APTA — Amputee Mobility Predictor',
+ caution:'Administer the 21 items (mixed 0–1, 0–2 and one 0–5 item) from the official protocol, then log the total here. Reference ranges below are means from the validation study, not strict cut-offs.',
+ maxScore:47, scoreLabel:'AMPPRO total score',
+ bands:[band(0,8,'K0 range — not a prosthetic candidate','bad'),band(9,29,'K1 range — household ambulator','warn'),band(30,38,'K2 range — limited community ambulator','warn'),band(39,43,'K3 range — community ambulator','good'),band(44,47,'K4 range — high-demand ambulator','good')]},
+
+{id:'tapes', cat:'amp', name:'TAPES (Trinity Amputation & Prosthesis Experience Scales)', type:'guide',
+ blurb:'Psychosocial self-report measure of adjustment to limb loss and prosthesis use — general/social/psychological adjustment, activity restriction and satisfaction.',
+ source:'https://www.nih.gov/sites/default/files/CDEs/2026-03/tapes-r-crf.docx', sourceLabel:'NIH Common Data Elements — TAPES-R',
+ caution:'Copyrighted self-report instrument — administer the official form. This page is a result log only.',
+ maxScore:null, scoreLabel:'Subscale scores', freeText:true},
+
+{id:'ltest', cat:'amp', name:'L-Test of Functional Mobility', type:'time',
+ blurb:'Timed, L-shaped walk combining straight-line and turning components — extends the TUG for prosthetic/wheelchair users.',
+ source:'https://med-fom-millerresearch-med.sites.olt.ubc.ca/files/2014/11/L-Test-manual-Version-Nov-2014.pdf', sourceLabel:'L-Test administration manual',
+ unitLabel:'seconds', step:'0.1',
+ bands:[band(0,55,'Within typical community-ambulation range (reference only)','good'),band(55.1,999,'Prolonged time — review gait/mobility aids','warn')],
+ note:'No universal clinical cut-off is established; compare against the patient\'s own baseline and gait-aid-matched reference samples.'},
+
+// ---------------- NEUROLOGICAL ----------------
+{id:'fuglmeyer', cat:'neuro', name:'Fugl-Meyer Assessment (FMA)', type:'sections',
+ blurb:'Stroke-specific, impairment-level measure of motor recovery, balance, sensation, ROM and pain. Logged here by section subtotal.',
+ source:'https://www.sralab.org/rehabilitation-measures/fugl-meyer-assessment-motor-recovery-after-stroke', sourceLabel:'Shirley Ryan AbilityLab — Fugl-Meyer',
+ caution:'226 individual items in the full FMA — score each item from the manual, then enter the section subtotal here.',
+ sections:[{label:'Upper Extremity Motor',max:66},{label:'Lower Extremity Motor',max:34},{label:'Balance',max:14},{label:'Sensation',max:24},{label:'Passive ROM',max:44},{label:'Joint Pain',max:44}],
+ motorBandOn:['Upper Extremity Motor','Lower Extremity Motor'], motorMax:100,
+ bands:[band(0,49,'Severe motor impairment','bad'),band(50,79,'Marked/moderate motor impairment','warn'),band(80,95,'Moderate/mild motor impairment','warn'),band(96,100,'Minimal motor impairment','good')],
+ bandsNote:'Severity band applies to the combined UE+LE Motor score (/100). This is a widely-used approximate grouping, not an official cut-off.'},
+
+{id:'tenmwt-neuro-ref', hidden:true}, // placeholder not used, 10MWT shared already listed
+
+{id:'fim', cat:'neuro', name:'FIM (Functional Independence Measure)', type:'items', maxPerItem:7, higherWorse:false,
+ blurb:'18-item measure of physical and cognitive disability across self-care, sphincter control, transfers, locomotion, communication and social cognition, each item scored 1 (total assistance) – 7 (complete independence).',
+ source:'https://www.physio-pedia.com/Functional_Independence_Measure', sourceLabel:'Physiopedia — FIM overview',
+ caution:'FIM is a copyrighted instrument (UDSMR) that requires credentialed training to administer and score reliably against the official criteria for each level. This worksheet totals and bands the 18 item scores you have determined officially.',
+ items:(()=>{
+   const L = [
+    {value:7,label:'7 — Complete independence (timely, safely, no modification)'},
+    {value:6,label:'6 — Modified independence (device, extra time, or safety concern, no helper)'},
+    {value:5,label:'5 — Supervision or setup/cueing only (no physical contact)'},
+    {value:4,label:'4 — Minimal contact assistance (subject performs ≥75% of the effort)'},
+    {value:3,label:'3 — Moderate assistance (subject performs 50–74% of the effort)'},
+    {value:2,label:'2 — Maximal assistance (subject performs 25–49% of the effort)'},
+    {value:1,label:'1 — Total assistance (subject performs <25% of the effort)'},
+   ];
+   const mk = (label, group) => ({label, group, opts:L});
+   return [
+    mk('Eating','Motor — Self-Care'), mk('Grooming','Motor — Self-Care'), mk('Bathing','Motor — Self-Care'),
+    mk('Dressing — Upper Body','Motor — Self-Care'), mk('Dressing — Lower Body','Motor — Self-Care'), mk('Toileting','Motor — Self-Care'),
+    mk('Bladder Management','Motor — Sphincter Control'), mk('Bowel Management','Motor — Sphincter Control'),
+    mk('Transfers — Bed / Chair / Wheelchair','Motor — Transfers'), mk('Transfers — Toilet','Motor — Transfers'), mk('Transfers — Tub / Shower','Motor — Transfers'),
+    mk('Locomotion — Walk / Wheelchair','Motor — Locomotion'), mk('Locomotion — Stairs','Motor — Locomotion'),
+    mk('Comprehension','Cognitive — Communication'), mk('Expression','Cognitive — Communication'),
+    mk('Social Interaction','Cognitive — Social Cognition'), mk('Problem Solving','Cognitive — Social Cognition'), mk('Memory','Cognitive — Social Cognition'),
+   ];
+ })(),
+ subtotals:[{label:'Motor subtotal (13 items)', start:0, end:12, max:91},{label:'Cognitive subtotal (5 items)', start:13, end:17, max:35}],
+ bands:[band(126,126,'Total independence','good'),band(108,125,'Modified independence / supervision','good'),band(90,107,'Minimal–moderate assistance','warn'),band(54,89,'Moderate–maximal assistance','warn'),band(18,53,'Maximal–total assistance','bad')]},
+
+{id:'mas', cat:'neuro', name:'Modified Ashworth Scale (MAS)', type:'grade', perSide:true,
+ blurb:'6-point clinical grading of resistance to passive muscle stretch — the standard bedside spasticity measure.',
+ source:'https://www.apta.org/patient-care/evidence-based-practice-resources/test-measures/ashworth-scale-as-and-modified-ashworth-scale-mas', sourceLabel:'APTA — Modified Ashworth Scale',
+ options:[
+  {value:'0',label:'0 — No increase in muscle tone'},
+  {value:'1',label:'1 — Slight increase: catch and release, minimal resistance at end of range'},
+  {value:'1+',label:'1+ — Slight increase: catch, then minimal resistance through <half of range'},
+  {value:'2',label:'2 — More marked increase through most of the range; part still moves easily'},
+  {value:'3',label:'3 — Considerable increase; passive movement difficult'},
+  {value:'4',label:'4 — Rigid in flexion or extension'},
+ ],
+ gradeNote:'Grade the muscle group being tested on each side.'},
+
+{id:'mmse', cat:'neuro', name:'MMSE (Mini-Mental State Examination)', type:'guide',
+ blurb:'30-point cognitive screening tool covering orientation, registration, attention, recall and language.',
+ source:'https://en.wikipedia.org/wiki/Mini%E2%80%93Mental_State_Examination', sourceLabel:'Reference overview (official PAR edition required for clinical/legal use)',
+ caution:'Copyrighted instrument (PAR, Inc.) — the official scoring form/manual is required for clinical administration. This page only totals and bands a score already obtained.',
+ maxScore:30, scoreLabel:'MMSE total score',
+ bands:[band(25,30,'Normal cognition','good'),band(21,24,'Mild cognitive impairment','warn'),band(10,20,'Moderate cognitive impairment','warn'),band(0,9,'Severe cognitive impairment','bad')]},
+
+{id:'moca', cat:'neuro', name:'MoCA (Montreal Cognitive Assessment)', type:'guide',
+ blurb:'30-point cognitive screen covering executive function, visuospatial ability, memory, attention, language and orientation.',
+ source:'https://www.mocacognition.com', sourceLabel:'Official — mocacognition.com',
+ caution:'Copyrighted instrument requiring the official form and (for research use) examiner certification. This page only totals and bands a score already obtained; add 1 point to the raw score if education ≤12 years (max 30).',
+ maxScore:30, scoreLabel:'MoCA total score (after education adjustment)',
+ bands:[band(26,30,'Normal','good'),band(18,25,'Mild cognitive impairment','warn'),band(10,17,'Moderate cognitive impairment','warn'),band(0,9,'Severe cognitive impairment','bad')]},
+
+{id:'brunnstrom', cat:'neuro', name:'Brunnstrom Stages of Stroke Recovery', type:'descriptor',
+ blurb:'6-stage description of motor recovery after stroke, from flaccidity to near-normal coordinated movement.',
+ source:'https://www.physio-pedia.com/Brunnstrom_Approach', sourceLabel:'Physiopedia — Brunnstrom Approach',
+ options:[
+  {value:'I',label:'Stage I',desc:'Flaccidity — no voluntary movement.'},
+  {value:'II',label:'Stage II',desc:'Spasticity appears; minimal voluntary movement, synergies begin.'},
+  {value:'III',label:'Stage III',desc:'Voluntary control of movement synergy; spasticity marked/peak.'},
+  {value:'IV',label:'Stage IV',desc:'Some movement combinations out of synergy; spasticity begins to decline.'},
+  {value:'V',label:'Stage V',desc:'More complex movement combinations; synergies less dominant; spasticity continues to decline.'},
+  {value:'VI',label:'Stage VI',desc:'Isolated joint movements with near-normal coordination; spasticity minimal.'},
+ ]},
+
+// ---------------- ORTHOPEDIC / MSK ----------------
+{id:'pdi', cat:'ortho', name:'Pain Disability Index (PDI)', type:'items', maxPerItem:10, higherWorse:true, itemStep:1,
+ blurb:'7-domain self-report of how much pain disrupts major areas of life, each rated 0 (no disability) – 10 (total disruption).',
+ source:'https://www.oregon.gov/oha/HPA/dsi-pmc/PainCareToolbox/Pain%20Disability%20Index.pdf', sourceLabel:'Oregon HPA — Pain Disability Index',
+ items:['Family / home responsibilities','Recreation','Social activity','Occupation','Sexual behavior','Self-care','Life-support activities (eating, sleeping, breathing)'].map(l=>({label:l,slider:true})),
+ bands:[band(0,0,'No disability','good'),band(1,20,'Mild disability','good'),band(21,40,'Moderate disability','warn'),band(41,60,'Severe disability','bad'),band(61,70,'Extreme disability','bad')],
+ bandsNote:'Informal severity grouping for reference — PDI does not publish official cut-offs.'},
+
+{id:'fist', cat:'ortho', name:'FIST (Function in Sitting Test)', type:'items', maxPerItem:4, higherWorse:false,
+ blurb:'14-item, criterion-referenced measure of seated postural control and balance reactions.',
+ source:'https://www.sralab.org/rehabilitation-measures/function-sitting-test', sourceLabel:'Shirley Ryan AbilityLab — FIST',
+ items:['Anterior nudge (at sternum)','Posterior nudge (between scapulae)','Lateral nudge (at acromion, stronger side)','Static sitting (unsupported)','Sitting — shake head "no"','Sitting — eyes closed','Sitting — lift one foot','Turn to reach for object behind','Forward reach beyond arm\'s length','Lateral reach beyond arm\'s length','Pick object off the floor','Posterior scoot','Anterior scoot','Lateral scoot'].map(l=>({label:l,opts:['0 — Dependent','1 — Needs physical assistance','2 — Uses upper-extremity support','3 — Needs verbal cues / increased time','4 — Independent']})),
+ bands:[band(44,56,'Higher scores indicate better sitting balance — reference only','good'),band(0,43,'Lower score — correlate with function/fall risk clinically','warn')],
+ bandsNote:'No single universal cut-off is published; interpret the trend and compare with the patient\'s functional status.'},
+
+{id:'fga', cat:'ortho', name:'Functional Gait Assessment (FGA)', type:'items', maxPerItem:3, higherWorse:false,
+ blurb:'10-item, modified Dynamic Gait Index assessing postural stability during varied walking tasks.',
+ source:'https://www.sralab.org/rehabilitation-measures/functional-gait-assessment', sourceLabel:'Shirley Ryan AbilityLab — FGA',
+ items:['Gait on level surface','Change in gait speed','Gait with horizontal head turns','Gait with vertical head turns','Gait and pivot turn','Step over obstacle','Gait with narrow base of support','Gait with eyes closed','Ambulating backwards','Steps (stair climbing)'].map(l=>({label:l,opts:['0 — Severe impairment','1 — Moderate impairment','2 — Mild impairment','3 — Normal']})),
+ bands:[band(23,30,'Lower fall risk range','good'),band(0,22,'≤22 is a commonly cited increased fall-risk cut-off in older adults','bad')]},
+
+{id:'lefs', cat:'ortho', name:'Lower Extremity Functional Scale (LEFS)', type:'items', maxPerItem:4, higherWorse:false,
+ blurb:'20-item, patient-reported difficulty with everyday lower-limb tasks — freely available for clinical use.',
+ source:'https://www.physio-pedia.com/Lower_Extremity_Functional_Scale_(LEFS)', sourceLabel:'Physiopedia — LEFS',
+ items:['Any of your usual work, housework or school activities','Your usual hobbies, recreational or sporting activities','Getting into or out of the bath','Walking between rooms','Putting on your shoes or socks','Squatting','Lifting an object, like a bag of groceries, from the floor','Performing light activities around your home','Performing heavy activities around your home','Getting into or out of a car','Walking 2 blocks','Walking a mile','Going up or down 10 stairs','Standing for 1 hour','Sitting for 1 hour','Running on even ground','Running on uneven ground','Making sharp turns while running fast','Hopping','Rolling over in bed'].map(l=>({label:l,opts:['0 — Extreme difficulty / unable','1 — Quite a bit of difficulty','2 — Moderate difficulty','3 — A little bit of difficulty','4 — No difficulty']})),
+ bands:[band(0,80,'0–80: higher = better function','neutral')],
+ note:'Minimal clinically important difference (MCID) ≈ 9 points.'},
+
+{id:'uefi', cat:'ortho', name:'Upper Extremity Functional Index (UEFI)', type:'items', maxPerItem:4, higherWorse:false,
+ blurb:'20-item, patient-reported difficulty with everyday upper-limb tasks.',
+ source:'https://pmc.ncbi.nlm.nih.gov/articles/PMC4130402', sourceLabel:'PMC — Upper Extremity Functional Index',
+ items:['Any of your usual work, housework or school activities','Your usual hobbies, recreational or sporting activities','Opening a jar','Writing','Turning a key','Preparing a meal','Pushing open a heavy door','Lifting a bag of groceries','Carrying a briefcase or suitcase','Pulling up your pants','Doing up buttons','Washing your hair','Doing up a zipper behind your back','Using a chair to get up from a seated position','Throwing a ball','Carrying a light object by your side','Sleeping','Usual household work','Usual work activities','Usual sport activities'].map(l=>({label:l,opts:['0 — Extreme difficulty / unable','1 — Quite a bit of difficulty','2 — Moderate difficulty','3 — A little bit of difficulty','4 — No difficulty']})),
+ bands:[band(0,80,'0–80: higher = better function','neutral')],
+ note:'Minimal clinically important difference (MCID) ≈ 10 points.'},
+
+{id:'koos', cat:'ortho', name:'KOOS (Knee injury & Osteoarthritis Outcome Score)', type:'koos',
+ blurb:'5-subscale, knee-specific outcome measure. Simplified here as one overall-severity entry per subscale (0 = none, 4 = extreme) — the full instrument has 42 items.',
+ source:'https://www.apta.org/patient-care/evidence-based-practice-resources/test-measures/knee-injury-and-osteoarthritis-outcome-score-koos', sourceLabel:'APTA — KOOS',
+ caution:'This is a simplified subscale-level entry tool for a quick running score. For item-by-item scoring, use the full 42-item KOOS form from koos.nu.',
+ subscales:['Symptoms','Pain','Activities of Daily Living (ADL)','Sport & Recreation','Quality of Life (QOL)']},
+
+{id:'odi', cat:'ortho', name:'Oswestry Disability Index (ODI)', type:'items10sections', maxPerItem:5, higherWorse:true,
+ blurb:'10-section, low-back-specific disability questionnaire; each section rated 0 (no limitation) – 5 (maximum limitation).',
+ source:'https://www.sralab.org/sites/default/files/downloads/2023-07/Oswestry.UPLOAD.pdf', sourceLabel:'Shirley Ryan AbilityLab — Oswestry Disability Index',
+ caution:'Each section of the official ODI has 6 specific statements to choose from; this worksheet uses a 0–5 severity slider per section for quick scoring — use the official form for the exact statement wording.',
+ items:['Pain intensity','Personal care (washing, dressing)','Lifting','Walking','Sitting','Standing','Sleeping','Social life','Traveling','Employment/homemaking (or sex life, per version used)'],
+ bands:[band(0,20,'Minimal disability','good'),band(21,40,'Moderate disability','warn'),band(41,60,'Severe disability','bad'),band(61,80,'Crippled / housebound','bad'),band(81,100,'Bed-bound or score exaggerated','bad')]},
+
+// ---------------- WOMEN'S HEALTH ----------------
+{id:'iciq', cat:'wh', name:'ICIQ-UI Short Form', type:'iciq',
+ blurb:'3-item, validated questionnaire on urinary incontinence frequency, amount and life impact.',
+ source:'https://www.iciq.net/', sourceLabel:'Official — iciq.net'},
+
+{id:'bristol', cat:'wh', name:'Bristol Stool Form Scale', type:'descriptor',
+ blurb:'7-type visual classification of stool consistency, used to screen bowel/constipation patterns.',
+ source:'https://www.continence.org.au/resource/bristol-stool-chart-adults', sourceLabel:'Continence Foundation of Australia — Bristol Stool Chart',
+ options:[
+  {value:'1',label:'Type 1',desc:'Separate hard lumps, like nuts (hard to pass) — severe constipation.'},
+  {value:'2',label:'Type 2',desc:'Sausage-shaped but lumpy — mild constipation.'},
+  {value:'3',label:'Type 3',desc:'Like a sausage with cracks on its surface — normal.'},
+  {value:'4',label:'Type 4',desc:'Like a sausage or snake, smooth and soft — normal (ideal).'},
+  {value:'5',label:'Type 5',desc:'Soft blobs with clear-cut edges — lacking fiber.'},
+  {value:'6',label:'Type 6',desc:'Fluffy pieces with ragged edges, mushy — mild diarrhea.'},
+  {value:'7',label:'Type 7',desc:'Watery, no solid pieces — severe diarrhea.'},
+ ]},
+
+{id:'moxford', cat:'wh', name:'Modified Oxford Scale (Pelvic Floor Strength)', type:'grade',
+ blurb:'0–5 digital/palpation grading of pelvic floor muscle voluntary contraction strength.',
+ source:'https://pmc.ncbi.nlm.nih.gov/articles/PMC5662229/', sourceLabel:'PMC — Modified Oxford Scale validity',
+ options:[
+  {value:0,label:'0 — No contraction'},
+  {value:1,label:'1 — Flicker'},
+  {value:2,label:'2 — Weak'},
+  {value:3,label:'3 — Moderate'},
+  {value:4,label:'4 — Good (with lift)'},
+  {value:5,label:'5 — Strong (with lift)'},
+ ],
+ gradeNote:'Grade the strongest voluntary contraction felt on digital/internal assessment.'},
+
+{id:'pfdi20', cat:'wh', name:'PFDI-20 (Pelvic Floor Distress Inventory)', type:'pfdi',
+ blurb:'3-subscale questionnaire on pelvic organ prolapse, colorectal-anal and urinary distress. Simplified here as an average-bother entry per subscale — the full instrument has 20 items.',
+ source:'https://www.sralab.org/rehabilitation-measures/pelvic-floor-distress-inventory-20', sourceLabel:'Shirley Ryan AbilityLab — PFDI-20',
+ caution:'This is a simplified subscale-level entry tool. For item-by-item scoring with the exact 20 questions, use the official PFDI-20 form.',
+ subscales:[{id:'popdi',label:'POPDI-6 — Pelvic Organ Prolapse Distress'},{id:'cradi',label:'CRADI-8 — Colorectal-Anal Distress'},{id:'udi',label:'UDI-6 — Urinary Distress'}]},
+
+// ---------------- AMPUTATION QUICK REFERENCE ----------------
+{id:'klevel', cat:'amp', name:'K-Level (Medicare Functional Classification)', type:'descriptor',
+ blurb:'5-level functional classification (K0–K4) used to justify prosthetic componentry prescription.',
+ source:'https://www.apta.org/patient-care/evidence-based-practice-resources/test-measures/amputee-mobility-predictor-prosthesis-amppro', sourceLabel:'Reference — commonly used alongside the AMPPRO',
+ options:[
+  {value:'K0',label:'K0',desc:'No ability or potential to ambulate or transfer safely, with or without assistance; a prosthesis does not enhance quality of life or mobility.'},
+  {value:'K1',label:'K1',desc:'Household ambulator — transfers or ambulates on level surfaces at a fixed cadence (limited/unlimited household ambulator).'},
+  {value:'K2',label:'K2',desc:'Limited community ambulator — ability to traverse low-level environmental barriers (curbs, stairs, uneven surfaces).'},
+  {value:'K3',label:'K3',desc:'Community ambulator — ability to ambulate with variable cadence; typical of most community ambulators.'},
+  {value:'K4',label:'K4',desc:'High-demand ambulator — exceeds basic ambulation skills; exhibits high impact, stress or energy levels (child, active adult, athlete).'},
+ ]},
+];
+
+/* =========================================================================
+   STATE / PERSISTENCE (per-viewer convenience only — never shared)
+   ========================================================================= */
+let current = null;
+function loadState(id){
+  try{ return JSON.parse(localStorage.getItem('taheel-scale-'+id) || 'null'); }catch(e){ return null; }
+}
+function saveState(id, data){
+  try{ localStorage.setItem('taheel-scale-'+id, JSON.stringify(data)); }catch(e){}
+}
+function clearState(id){
+  try{ localStorage.removeItem('taheel-scale-'+id); }catch(e){}
+}
+
+/* =========================================================================
+   NAV
+   ========================================================================= */
+const groupsEl = document.getElementById('groups');
+function buildNav(filter){
+  groupsEl.innerHTML = '';
+  const f = (filter||'').trim().toLowerCase();
+  CATS.forEach(cat=>{
+    const list = SCALES.filter(s=>s.cat===cat.id && !s.hidden && (!f || s.name.toLowerCase().includes(f)));
+    if(!list.length) return;
+    const det = document.createElement('details');
+    det.className='group';
+    det.open = !!f || cat.id==='shared';
+    const sum = document.createElement('summary');
+    sum.textContent = cat.label + ' (' + list.length + ')';
+    det.appendChild(sum);
+    const wrap = document.createElement('div'); wrap.className='items';
+    list.forEach(s=>{
+      const b = document.createElement('button');
+      b.className='navitem'+(current===s.id?' active':'');
+      b.innerHTML = '<span>'+s.name+'</span>';
+      b.onclick=()=>{ location.hash = s.id; };
+      wrap.appendChild(b);
+    });
+    det.appendChild(wrap);
+    groupsEl.appendChild(det);
+  });
+}
+document.getElementById('filterInput').addEventListener('input', e=>buildNav(e.target.value));
+
+/* =========================================================================
+   GENERIC HELPERS
+   ========================================================================= */
+function el(tag, cls, html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
+function pickBand(bands, value){
+  if(!bands) return null;
+  for(const b of bands){ if(value>=b.min && value<=b.max) return b; }
+  return null;
+}
+function scoreBadge(container, value, maxLabel, bands, extraNote, unit){
+  container.innerHTML='';
+  const box = el('div','score-box');
+  box.appendChild(el('span','big tabular', (value==null||isNaN(value))? '—' : (Math.round(value*100)/100)+(unit||'')));
+  if(maxLabel) box.appendChild(el('span','of', maxLabel));
+  const b = (value==null||isNaN(value))?null:pickBand(bands, value);
+  if(b) box.appendChild(el('span','badge '+b.cls, b.label));
+  container.appendChild(box);
+  if(extraNote) container.appendChild(el('p','blurb', extraNote));
+}
+function citeFooter(scale){
+  const f = el('footer','cite');
+  f.appendChild(el('span', null, 'Source: <a href="'+scale.source+'" target="_blank" rel="noopener">'+scale.sourceLabel+'</a>'));
+  f.appendChild(el('span', null, 'Scores stay only in your browser — not saved to any server or shared with other viewers.'));
+  return f;
+}
+function toolbar(onReset, scale, card){
+  const tb = el('div','toolbar');
+  const r = el('button','reset-btn','Reset'); r.onclick=onReset;
+  tb.appendChild(r);
+  if(scale && card){
+    const p = el('button','copy-btn','Copy printable report');
+    p.onclick=()=>{ copyText(buildPrintableReport(scale, card), p); };
+    const pr = el('button','print-btn','Print report · طباعة');
+    pr.onclick=()=>{ fillPrintHeader(); window.print(); };
+    tb.appendChild(pr);
+    tb.appendChild(p);
+  }
+  return tb;
+}
+function buildPrintableReport(scale, card){
+  // Builds a plain-text, chart-ready report from whatever is currently filled
+  // in on the card. The artifact viewer cannot open a native print dialog
+  // (window.print() is inert inside it), so "printable" here means: copy this
+  // clean text and paste it into the patient's chart, a Word doc, or an email,
+  // then print from there.
+  const lines = [];
+  lines.push("TA'HEEL · OUTCOME MEASURES HUB");
+  lines.push(scale.name);
+  const pv = id => { const e=document.getElementById(id); return e? e.value.trim() : ''; };
+  lines.push('Date: ' + (pv('pDate') || new Date().toLocaleDateString()));
+  if(pv('pName')) lines.push('Patient: ' + pv('pName'));
+  if(pv('pFile')) lines.push('File no.: ' + pv('pFile'));
+  if(pv('pTherapist')) lines.push('Therapist: ' + pv('pTherapist'));
+  lines.push('-'.repeat(46));
+  card.querySelectorAll('.itemrow').forEach(row=>{
+    const label = (row.querySelector('.label') ? row.querySelector('.label').textContent : '').replace(/^\d+/,'').trim();
+    let val = '—';
+    const sel = row.querySelector('select');
+    if(sel){ val = (sel.value!=='' && sel.selectedIndex>=0) ? sel.options[sel.selectedIndex].textContent : '—'; }
+    const num = row.querySelector('input[type=number]');
+    if(num){ val = num.value!==''? num.value : '—'; }
+    const segOn = row.querySelector('.seg.on');
+    if(segOn){ val = segOn.textContent; }
+    if(label) lines.push('- ' + label + ': ' + val);
+  });
+  card.querySelectorAll('.sec-card').forEach(sc=>{
+    const lblEl = sc.querySelector('.lbl');
+    const label = lblEl ? lblEl.textContent.trim() : '';
+    let val = '—';
+    const num = sc.querySelector('input[type=number]');
+    if(num) val = num.value!==''? num.value : '—';
+    const segOn = sc.querySelector('.seg.on');
+    if(segOn) val = segOn.textContent;
+    if(label) lines.push('- ' + label + ': ' + val);
+  });
+  card.querySelectorAll('.grade-card.sel').forEach(g=>{
+    const b = g.querySelector('b');
+    lines.push('- Selected: ' + (b ? b.textContent : g.textContent.trim()));
+  });
+  const ta = card.querySelector('textarea');
+  if(ta && ta.value){ lines.push('- Notes: ' + ta.value); }
+  const scoreBoxes = card.querySelectorAll('.score-box');
+  if(scoreBoxes.length){
+    lines.push('-'.repeat(46));
+    scoreBoxes.forEach(sb=>{ lines.push('RESULT: ' + sb.textContent.replace(/\s+/g,' ').trim()); });
+  }
+  lines.push('-'.repeat(46));
+  lines.push('Source: ' + scale.sourceLabel);
+  lines.push('Clinician signature: ______________________   Date: __________');
+  return lines.join('\n');
+}
+function copyText(text, btn){
+  const done=()=>{ const old=btn.textContent; btn.textContent='Copied'; setTimeout(()=>btn.textContent=old,1200); };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(()=>fallbackCopy(text,done));
+  } else fallbackCopy(text,done);
+}
+function fallbackCopy(text, cb){
+  const ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); }catch(e){}
+  document.body.removeChild(ta); if(cb) cb();
+}
+
+/* =========================================================================
+   RENDERERS by type
+   ========================================================================= */
+const contentEl = document.getElementById('content');
+
+function renderHead(scale){
+  const head = el('div','card scale-head');
+  const meta = el('div','meta');
+  meta.appendChild(el('span','pill teal', CATS.find(c=>c.id===scale.cat).label));
+  head.appendChild(meta);
+  head.appendChild(el('h2',null, scale.name));
+  head.appendChild(el('p','blurb', scale.blurb));
+  if(scale.caution) head.appendChild(el('div','banner caution', '⚠ '+scale.caution));
+  contentEl.appendChild(head);
+}
+
+function renderItems(scale, cfg){
+  // cfg: {maxPerItem, higherWorse, items:[{label, group?, opts?|slider?}], bands, itemStep, bandsNote, note, subtotals?:[{label,start,end,max}]}
+  const card = el('div','card');
+  const body = el('div');
+  const state = loadState(scale.id) || {};
+  const values = cfg.items.map((it,i)=> (typeof state[i]==='number') ? state[i] : null);
+
+  function recompute(){
+    const answered = values.filter(v=>v!=null);
+    const sum = values.reduce((a,v)=>a+(v||0),0);
+    scoreBadge(scoreEl, answered.length? sum : null, '/ '+(cfg.maxPerItem*cfg.items.length), cfg.bands, cfg.bandsNote || cfg.note);
+    if(cfg.subtotals){
+      cfg.subtotals.forEach(st=>{
+        let subsum=0, have=0;
+        for(let i=st.start; i<=st.end; i++){ if(values[i]!=null){ subsum+=values[i]; have++; } }
+        const box = el('div','score-box');
+        box.appendChild(el('span','big tabular', have? subsum : '—'));
+        box.appendChild(el('span','of', '/ '+st.max+' — '+st.label));
+        scoreEl.appendChild(box);
+      });
+    }
+    if(answered.length < cfg.items.length){
+      const p = el('p','blurb', (cfg.items.length-answered.length)+' of '+cfg.items.length+' items not yet scored.');
+      scoreEl.appendChild(p);
+    }
+  }
+
+  let lastGroup = null;
+  cfg.items.forEach((it,i)=>{
+    if(it.group && it.group !== lastGroup){
+      body.appendChild(el('div','section-title', it.group));
+      lastGroup = it.group;
+    }
+    const row = el('div','itemrow');
+    row.appendChild(el('span','label','<span class="n">'+(i+1)+'</span>'+it.label));
+    if(it.slider){
+      const wrap = el('div','segrow');
+      for(let v=0; v<=cfg.maxPerItem; v++){
+        const s = el('button','seg'+(values[i]===v?' on':''), String(v));
+        s.onclick=()=>{ values[i]=v; state[i]=v; saveState(scale.id,state); recompute(); renderRows(); };
+        wrap.appendChild(s);
+      }
+      row.appendChild(wrap);
+    } else {
+      const sel = el('select');
+      sel.appendChild(el('option','', 'Not scored'));
+      const opts = it.opts.map(o => (typeof o === 'string') ? {label:o, value:undefined} : o);
+      opts.forEach((o,idx)=>{ const v = (o.value!=null)? o.value : idx; const opt=el('option',null,o.label); opt.value=v; sel.appendChild(opt); });
+      if(values[i]!=null) sel.value=values[i];
+      sel.onchange=()=>{ values[i] = sel.value===''? null : Number(sel.value); state[i]=values[i]; saveState(scale.id,state); recompute(); };
+      row.appendChild(sel);
+    }
+    body.appendChild(row);
+  });
+  function renderRows(){ /* segmented buttons need re-render for active state */
+    body.querySelectorAll('.itemrow').forEach((row,i)=>{
+      if(!cfg.items[i].slider) return;
+      row.querySelectorAll('.seg').forEach((s,v)=>{ s.classList.toggle('on', values[i]===v); });
+    });
+  }
+
+  const scoreEl = el('div');
+  card.appendChild(el('div','section-title','Items'));
+  card.appendChild(body);
+  card.appendChild(el('div','section-title','Score'));
+  card.appendChild(scoreEl);
+  card.appendChild(toolbar(()=>{ clearState(scale.id); renderScale(scale.id); }, scale, card));
+  card.appendChild(citeFooter(scale));
+  contentEl.appendChild(card);
+  recompute();
+}
+
+function renderGrade(scale){
+  const card = el('div','card');
+  const state = loadState(scale.id) || {};
+  card.appendChild(el('div','section-title', scale.perSide? 'Grade — select per side' : 'Grade'));
+  if(scale.gradeNote) card.appendChild(el('p','blurb', scale.gradeNote));
+
+  function makeSelector(sideKey, sideLabel){
+    const wrap = el('div');
+    if(sideLabel) wrap.appendChild(el('div','section-title', sideLabel));
+    const grid = el('div','grade-grid');
+    scale.options.forEach(o=>{
+      const c = el('div','grade-card'+(String(state[sideKey])===String(o.value)?' sel':''));
+      c.innerHTML = '<b>'+o.label+'</b>';
+      c.onclick=()=>{ state[sideKey]=o.value; saveState(scale.id,state); renderGrade(scale); };
+      grid.appendChild(c);
+    });
+    wrap.appendChild(grid);
+    return wrap;
+  }
+
+  contentEl.querySelectorAll('.card.live-grade').forEach(n=>n.remove());
+  card.classList.add('live-grade');
+
+  if(scale.perSide){
+    card.appendChild(makeSelector('R','Right'));
+    card.appendChild(makeSelector('L','Left'));
+  } else {
+    card.appendChild(makeSelector('v', null));
+    if(scale.bandsOnValue && state.v!=null){
+      const b = pickBand(scale.bandsOnValue, Number(state.v));
+      if(b){ const box=el('div','score-box'); box.appendChild(el('span','badge '+b.cls, b.label)); card.appendChild(box); }
+    }
+  }
+  card.appendChild(toolbar(()=>{ clearState(scale.id); renderScale(scale.id); }, scale, card));
+  card.appendChild(citeFooter(scale));
+  contentEl.appendChild(card);
+}
+
+function renderTime(scale){
+  const card = el('div','card');
+  const state = loadState(scale.id) || {};
+  const field = el('div','field');
+  field.appendChild(el('label', null, 'Time ('+scale.unitLabel+')'));
+  const input = el('input'); input.type='number'; input.step=scale.step||'0.1'; input.min='0';
+  if(state.v!=null) input.value = state.v;
+  field.appendChild(input);
+  card.appendChild(el('div','section-title','Timed trial'));
+  card.appendChild(field);
+  const scoreEl = el('div'); card.appendChild(scoreEl);
+  function recompute(){
+    const v = input.value===''? null : Number(input.value);
+    state.v=v; saveState(scale.id,state);
+    scoreBadge(scoreEl, v, scale.unitLabel, scale.bands, scale.note, '');
+  }
+  input.addEventListener('input', recompute);
+  card.appendChild(toolbar(()=>{ clearState(scale.id); renderScale(scale.id); }, scale, card));
+  card.appendChild(citeFooter(scale));
+  contentEl.appendChild(card);
+  recompute();
+}
+
+function renderDistance(scale){
+  const card = el('div','card');
+  const state = loadState(scale.id) || {};
+  const field = el('div','field');
+  field.appendChild(el('label', null, 'Distance ('+scale.unitLabel+')'));
+  const input = el('input'); input.type='number'; input.step=scale.step||'1'; input.min='0';
+  if(state.v!=null) input.value = state.v;
+  field.appendChild(input);
+  card.appendChild(el('div','section-title','Result'));
+  card.appendChild(field);
+  const scoreEl = el('div'); card.appendChild(scoreEl);
+  function recompute(){
+    const v = input.value===''? null : Number(input.value);
+    state.v=v; saveState(scale.id,state);
+    scoreBadge(scoreEl, v, scale.unitLabel, scale.bands, scale.note, '');
+  }
+  input.addEventListener('input', recompute);
+  card.appendChild(toolbar(()=>{ clearState(scale.id); renderScale(scale.id); }, scale, card));
+  card.appendChild(citeFooter(scale));
+  contentEl.appendChild(card);
+  recompute();
+}
+
+function renderDistanceTime(scale){
+  const card = el('div','card');
+  const state = loadState(scale.id) || {};
+  const row = el('div','sections-grid');
+  const dField = el('div','field'); dField.appendChild(el('label',null,scale.distanceLabel+' ('+scale.distanceUnit+')'));
+  const dInput = el('input'); dInput.type='number'; dInput.step='0.1'; dInput.min='0'; dInput.value = state.d!=null?state.d:scale.distanceDefault;
+  dField.appendChild(dInput);
+  const tField = el('div','field'); tField.appendChild(el('label',null,scale.timeLabel+' ('+scale.timeUnit+')'));
+  const tInput = el('input'); tInput.type='number'; tInput.step='0.01'; tInput.min='0'; if(state.t!=null) tInput.value=state.t;
+  tField.appendChild(tInput);
+  row.appendChild(dField); row.appendChild(tField);
+  card.appendChild(el('div','section-title','Trial'));
+  card.appendChild(row);
+  const scoreEl = el('div'); card.appendChild(scoreEl);
+  function recompute(){
+    const d = Number(dInput.value||0), t = Number(tInput.value||0);
+    state.d=d; state.t=t; saveState(scale.id,state);
+    const speed = (t>0)? d/t : null;
+    scoreBadge(scoreEl, speed, 'm/s', scale.speedBands, null, '');
+  }
+  dInput.addEventListener('input', recompute); tInput.addEventListener('input', recompute);
+  card.appendChild(toolbar(()=>{ clearState(scale.id); renderScale(scale.id); }, scale, card));
+  card.appendChild(citeFooter(scale));
+  contentEl.appendChild(card);
+  recompute();
+}
+
+function renderSections(scale){
+  const card = el('div','card');
+  const state = loadState(scale.id) || {};
+  card.appendChild(el('div','section-title','Section subtotals'));
+  const grid = el('div','sections-grid');
+  const inputs = [];
+  scale.sections.forEach((s,i)=>{
+    const c = el('div','sec-card');
+    c.appendChild(el('div','lbl', s.label+' (max '+s.max+')'));
+    const inp = el('input'); inp.type='number'; inp.min='0'; inp.max=s.max; inp.step='0.1';
+    if(state[i]!=null) inp.value = state[i];
+    c.appendChild(inp);
+    grid.appendChild(c);
+    inputs.push(inp);
+  });
+  card.appendChild(grid);
+  const scoreEl = el('div'); card.appendChild(scoreEl);
+  function recompute(){
+    const vals = inputs.map(i=> i.value===''? null : Number(i.value));
+    vals.forEach((v,i)=>state[i]=v);
+    saveState(scale.id,state);
+    let out = '';
+    if(scale.totalIsAverage){
+      const have = vals.filter(v=>v!=null);
+      const avg = have.length? have.reduce((a,b)=>a+b,0)/have.length : null;
+      scoreBadge(scoreEl, avg, '% (average of dimensions entered)', null, scale.bandsNote, '');
+    } else {
+      const total = vals.reduce((a,v)=>a+(v||0),0);
+      const max = scale.sections.reduce((a,s)=>a+s.max,0);
+      scoreBadge(scoreEl, total, '/ '+max+' (grand total)', scale.bands, scale.bandsNote, '');
+      if(scale.motorBandOn){
+        const motor = scale.sections.reduce((a,s,i)=> scale.motorBandOn.includes(s.label) ? a+(vals[i]||0) : a, 0);
+        const box = el('div','score-box');
+        box.appendChild(el('span','big tabular', motor));
+        box.appendChild(el('span','of', '/ '+scale.motorMax+' — Motor subtotal (UE+LE)'));
+        const b = pickBand(scale.bands, motor);
+        if(b) box.appendChild(el('span','badge '+b.cls, b.label));
+        scoreEl.appendChild(box);
+      }
+    }
+  }
+  inputs.forEach(i=>i.addEventListener('input', recompute));
+  card.appendChild(toolbar(()=>{ clearState(scale.id); renderScale(scale.id); }, scale, card));
+  card.appendChild(citeFooter(scale));
+  contentEl.appendChild(card);
+  recompute();
+}
+
+function renderGuide(scale){
+  const card = el('div','card');
+  const state = loadState(scale.id) || {};
+  card.appendChild(el('div','section-title', scale.scoreLabel || 'Result'));
+  const field = el('div','field');
+  if(scale.freeText){
+    const ta = document.createElement('textarea');
+    ta.rows=3; ta.style.cssText='font-family:var(--body);font-size:13.5px;background:var(--surface-2);color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:8px;width:100%;resize:vertical';
+    ta.placeholder='Log the official result here (e.g. subscale scores, composite scores)…';
+    if(state.text) ta.value = state.text;
+    ta.addEventListener('input', ()=>{ state.text=ta.value; saveState(scale.id,state); });
+    field.appendChild(ta);
+    card.appendChild(field);
+  } else {
+    field.appendChild(el('label', null, 'Total score (0–'+scale.maxScore+')'));
+    const input = el('input'); input.type='number'; input.min='0'; input.max=scale.maxScore; input.step='1';
+    if(state.v!=null) input.value = state.v;
+    field.appendChild(input);
+    card.appendChild(field);
+    const scoreEl = el('div'); card.appendChild(scoreEl);
+    function recompute(){
+      const v = input.value===''? null : Number(input.value);
+      state.v=v; saveState(scale.id,state);
+      scoreBadge(scoreEl, v, '/ '+scale.maxScore, scale.bands, scale.bandsNote, '');
+    }
+    input.addEventListener('input', recompute);
+    recompute();
+  }
+  card.appendChild(toolbar(()=>{ clearState(scale.id); renderScale(scale.id); }, scale, card));
+  card.appendChild(citeFooter(scale));
+  contentEl.appendChild(card);
+}
+
+function renderDescriptor(scale){
+  const card = el('div','card');
+  const state = loadState(scale.id) || {};
+  card.appendChild(el('div','section-title','Select to view description'));
+  const grid = el('div','grade-grid');
+  scale.options.forEach(o=>{
+    const c = el('div','grade-card'+(state.v===o.value?' sel':''));
+    c.innerHTML = '<b>'+o.label+'</b>'+o.desc;
+    c.onclick=()=>{ state.v = (state.v===o.value)? null : o.value; saveState(scale.id,state); renderDescriptor2(); };
+    grid.appendChild(c);
+  });
+  card.appendChild(grid);
+  contentEl.querySelectorAll('.card.descriptor').forEach(n=>n.remove());
+  card.classList.add('descriptor');
+  card.appendChild(citeFooter(scale));
+  contentEl.appendChild(card);
+  function renderDescriptor2(){ renderScale(scale.id); }
+}
+
+function renderIciq(scale){
+  const card = el('div','card');
+  const state = loadState(scale.id) || {freq:null, amount:null, bother:null};
+  const freqOpts=[['Never',0],['About once a week or less',1],['Two or three times a week',2],['About once a day',3],['Several times a day',4],['All the time',5]];
+  const amtOpts=[['None',0],['Small amount',2],['Moderate amount',4],['Large amount',6]];
+
+  function row(labelText, opts, key){
+    const r = el('div','itemrow');
+    r.appendChild(el('span','label', labelText));
+    const sel = el('select'); sel.appendChild(el('option','','Not answered'));
+    opts.forEach(([l,v])=>{ const o=el('option',null,l+' ('+v+')'); o.value=v; sel.appendChild(o); });
+    if(state[key]!=null) sel.value = state[key];
+    sel.onchange=()=>{ state[key] = sel.value===''?null:Number(sel.value); saveState(scale.id,state); recompute(); };
+    r.appendChild(sel);
+    return r;
+  }
+  card.appendChild(el('div','section-title','Scored questions'));
+  card.appendChild(row('How often do you leak urine?', freqOpts, 'freq'));
+  card.appendChild(row('How much urine do you usually leak?', amtOpts, 'amount'));
+
+  const botherRow = el('div','itemrow');
+  botherRow.appendChild(el('span','label','Overall, how much does leaking urine interfere with your everyday life? (0 = not at all, 10 = a great deal)'));
+  const botherInput = el('input'); botherInput.type='number'; botherInput.min='0'; botherInput.max='10'; botherInput.step='1';
+  if(state.bother!=null) botherInput.value = state.bother;
+  botherInput.addEventListener('input', ()=>{ state.bother = botherInput.value===''?null:Number(botherInput.value); saveState(scale.id,state); recompute(); });
+  botherRow.appendChild(botherInput);
+  card.appendChild(botherRow);
+
+  const scoreEl = el('div'); card.appendChild(scoreEl);
+  function recompute(){
+    const parts=[state.freq,state.amount,state.bother];
+    const answered = parts.filter(p=>p!=null);
+    const total = parts.reduce((a,v)=>a+(v||0),0);
+    scoreBadge(scoreEl, answered.length?total:null, '/ 21', [band(0,0,'No bother reported','good'),band(1,7,'Mild impact','good'),band(8,14,'Moderate impact','warn'),band(15,21,'Severe impact','bad')], null, '');
+  }
+  card.appendChild(toolbar(()=>{ clearState(scale.id); renderScale(scale.id); }, scale, card));
+  card.appendChild(citeFooter(scale));
+  contentEl.appendChild(card);
+  recompute();
+}
+
+function renderKoos(scale){
+  const card = el('div','card');
+  const state = loadState(scale.id) || {};
+  card.appendChild(el('div','section-title','Overall severity per subscale (0 = none, 4 = extreme)'));
+  const grid = el('div','sections-grid');
+  const inputs=[];
+  scale.subscales.forEach((s,i)=>{
+    const c = el('div','sec-card'); c.appendChild(el('div','lbl', s));
+    const wrap = el('div','segrow');
+    for(let v=0; v<=4; v++){
+      const b = el('button','seg'+(state[i]===v?' on':''), String(v));
+      b.onclick=()=>{ state[i]=v; saveState(scale.id,state); renderKoos(scale); };
+      wrap.appendChild(b);
+    }
+    c.appendChild(wrap);
+    grid.appendChild(c);
+  });
+  card.appendChild(grid);
+  const scoreEl = el('div'); card.appendChild(scoreEl);
+  const vals = scale.subscales.map((_,i)=>state[i]);
+  const have = vals.filter(v=>v!=null);
+  if(have.length){
+    const box = el('div','score-box');
+    scale.subscales.forEach((s,i)=>{
+      if(vals[i]==null) return;
+      const sub = Math.round((100 - (vals[i]/4)*100));
+      const mini = el('span','badge neutral', s.split(' ')[0]+': '+sub);
+      box.appendChild(mini);
+    });
+    scoreEl.appendChild(box);
+    scoreEl.appendChild(el('p','blurb','Each subscale is normalized 0–100, where 100 = no symptoms/problems and 0 = extreme symptoms/problems.'));
+  }
+  card.appendChild(scoreEl);
+  card.appendChild(toolbar(()=>{ clearState(scale.id); renderScale(scale.id); }, scale, card));
+  card.appendChild(citeFooter(scale));
+  contentEl.appendChild(card);
+}
+
+function renderPfdi(scale){
+  const card = el('div','card');
+  const state = loadState(scale.id) || {};
+  card.appendChild(el('div','section-title','Average bother per subscale (0 = not at all, 4 = quite a bit)'));
+  const grid = el('div','sections-grid');
+  scale.subscales.forEach((s,i)=>{
+    const c = el('div','sec-card'); c.appendChild(el('div','lbl', s.label));
+    const wrap = el('div','segrow');
+    for(let v=0; v<=4; v++){
+      const b = el('button','seg'+(state[s.id]===v?' on':''), String(v));
+      b.onclick=()=>{ state[s.id]=v; saveState(scale.id,state); renderPfdi(scale); };
+      wrap.appendChild(b);
+    }
+    c.appendChild(wrap);
+    grid.appendChild(c);
+  });
+  card.appendChild(grid);
+  const scoreEl = el('div');
+  const vals = scale.subscales.map(s=>state[s.id]);
+  const have = vals.filter(v=>v!=null);
+  if(have.length){
+    const subScores = vals.map(v=> v==null? null : v*25);
+    const total = subScores.reduce((a,v)=>a+(v||0),0);
+    const box = el('div','score-box');
+    box.appendChild(el('span','big tabular', total));
+    box.appendChild(el('span','of','/ 300 (sum of 3 subscales, each 0–100)'));
+    scoreEl.appendChild(box);
+  }
+  card.appendChild(scoreEl);
+  card.appendChild(toolbar(()=>{ clearState(scale.id); renderScale(scale.id); }, scale, card));
+  card.appendChild(citeFooter(scale));
+  contentEl.appendChild(card);
+}
+
+function renderItems10Sections(scale){
+  // Oswestry-style: section names fixed, slider 0-5 each
+  const cfg = {
+    maxPerItem: scale.maxPerItem, items: scale.items.map(l=>({label:l, slider:true})),
+    bands: scale.bands.map(b=>({min:b.min,max:b.max,label:b.label,cls:b.cls})),
+  };
+  // Custom recompute to show percentage instead of raw sum, since ODI is reported as %
+  const card = el('div','card');
+  const body = el('div');
+  const state = loadState(scale.id) || {};
+  const values = scale.items.map((it,i)=> (typeof state[i]==='number') ? state[i] : null);
+  function recompute(){
+    const answered = values.filter(v=>v!=null);
+    const sum = values.reduce((a,v)=>a+(v||0),0);
+    const max = 5*scale.items.length;
+    const pct = answered.length ? Math.round((sum/max)*1000)/10 : null;
+    scoreBadge(scoreEl, pct, '%', scale.bands, null, '%');
+    if(answered.length < scale.items.length){
+      scoreEl.appendChild(el('p','blurb', (scale.items.length-answered.length)+' of '+scale.items.length+' sections not yet scored.'));
+    }
+  }
+  scale.items.forEach((label,i)=>{
+    const row = el('div','itemrow');
+    row.appendChild(el('span','label','<span class="n">'+(i+1)+'</span>'+label));
+    const wrap = el('div','segrow');
+    for(let v=0; v<=5; v++){
+      const s = el('button','seg'+(values[i]===v?' on':''), String(v));
+      s.onclick=()=>{ values[i]=v; state[i]=v; saveState(scale.id,state); recompute(); body.querySelectorAll('.itemrow')[i].querySelectorAll('.seg').forEach((x,xv)=>x.classList.toggle('on',xv===v)); };
+      wrap.appendChild(s);
+    }
+    row.appendChild(wrap);
+    body.appendChild(row);
+  });
+  const scoreEl = el('div');
+  card.appendChild(el('div','section-title','Sections (0 = no limitation, 5 = maximum limitation)'));
+  card.appendChild(body);
+  card.appendChild(el('div','section-title','Score'));
+  card.appendChild(scoreEl);
+  card.appendChild(toolbar(()=>{ clearState(scale.id); renderScale(scale.id); }, scale, card));
+  card.appendChild(citeFooter(scale));
+  contentEl.appendChild(card);
+  recompute();
+}
+
+function renderGmfm(scale){
+  const card = el('div','card');
+  const state = loadState(scale.id) || {};
+  card.appendChild(el('div','banner info','Scoring key (official GMFM key, applies to every item): 0 = does not initiate · 1 = initiates (&lt;10% of the task) · 2 = partially completes (10–&lt;100%) · 3 = completes the task. Score strictly from the official item descriptions/manual; leave an item unanswered only if genuinely not tested.'));
+  const dims = [];
+  let idx = 0;
+  scale.dimensions.forEach(dim=>{
+    card.appendChild(el('div','section-title', dim.label + ' — ' + dim.count + ' items, max ' + dim.max));
+    const start = idx;
+    for(let n=1; n<=dim.count; n++){
+      const i = idx++;
+      const row = el('div','itemrow');
+      row.appendChild(el('span','label','<span class="n">'+n+'</span>Item '+n));
+      const wrap = el('div','segrow');
+      for(let v=0; v<=3; v++){
+        const s = el('button','seg'+(state[i]===v?' on':''), String(v));
+        s.onclick=()=>{ state[i]=v; saveState(scale.id,state); row.querySelectorAll('.seg').forEach((x,xv)=>x.classList.toggle('on',xv===v)); recompute(); };
+        wrap.appendChild(s);
+      }
+      row.appendChild(wrap);
+      card.appendChild(row);
+    }
+    dims.push({label:dim.label, start, end:idx-1, max:dim.max});
+  });
+  card.appendChild(el('div','section-title','Dimension % and Total Score'));
+  const scoreEl = el('div'); card.appendChild(scoreEl);
+  function recompute(){
+    scoreEl.innerHTML='';
+    const pcts=[];
+    dims.forEach(d=>{
+      let sum=0, answered=0;
+      for(let i=d.start;i<=d.end;i++){ if(state[i]!=null){ sum+=state[i]; answered++; } }
+      const pct = Math.round((sum/d.max)*1000)/10;
+      pcts.push(pct);
+      const box = el('div','score-box');
+      box.appendChild(el('span','big tabular', pct+'%'));
+      box.appendChild(el('span','of', d.label+' ('+answered+'/'+(d.end-d.start+1)+' items scored)'));
+      scoreEl.appendChild(box);
+    });
+    const total = Math.round((pcts.reduce((a,b)=>a+b,0)/pcts.length)*10)/10;
+    const totBox = el('div','score-box');
+    totBox.appendChild(el('span','big tabular', total+'%'));
+    totBox.appendChild(el('span','of','Total Score (average of the 5 dimension %s)'));
+    scoreEl.appendChild(totBox);
+    if(scale.bandsNote) scoreEl.appendChild(el('p','blurb', scale.bandsNote));
+  }
+  card.appendChild(toolbar(()=>{ clearState(scale.id); renderScale(scale.id); }, scale, card));
+  card.appendChild(citeFooter(scale));
+  contentEl.appendChild(card);
+  recompute();
+}
+
+function renderPdms2(scale){
+  const card = el('div','card');
+  const state = loadState(scale.id) || {};
+  card.appendChild(el('p','blurb','Age range: '+scale.ageRange));
+  card.appendChild(el('div','section-title','Subtest raw scores'));
+  scale.subtests.forEach(st=>{
+    const row = el('div','itemrow');
+    row.appendChild(el('span','label','<b>'+st.label+'</b> — '+st.desc));
+    const inp = el('input'); inp.type='number'; inp.min='0'; inp.step='1';
+    if(state[st.id]!=null) inp.value = state[st.id];
+    inp.addEventListener('input', ()=>{ state[st.id] = inp.value===''? null : Number(inp.value); saveState(scale.id,state); });
+    row.appendChild(inp);
+    card.appendChild(row);
+  });
+  card.appendChild(el('div','section-title','Composite quotients (read off the official norm tables)'));
+  const grid = el('div','sections-grid');
+  [['gmq','Gross Motor Quotient (GMQ)'],['fmq','Fine Motor Quotient (FMQ)'],['tmq','Total Motor Quotient (TMQ)']].forEach(([key,label])=>{
+    const c = el('div','sec-card'); c.appendChild(el('div','lbl', label));
+    const inp = el('input'); inp.type='number'; inp.step='1';
+    if(state[key]!=null) inp.value = state[key];
+    inp.addEventListener('input', ()=>{ state[key] = inp.value===''? null : Number(inp.value); saveState(scale.id,state); });
+    c.appendChild(inp);
+    grid.appendChild(c);
+  });
+  card.appendChild(grid);
+  card.appendChild(toolbar(()=>{ clearState(scale.id); renderScale(scale.id); }, scale, card));
+  card.appendChild(citeFooter(scale));
+  contentEl.appendChild(card);
+}
+
+/* =========================================================================
+   ROUTER
+   ========================================================================= */
+function renderScale(id){
+  const scale = SCALES.find(s=>s.id===id);
+  contentEl.innerHTML = '';
+  if(!scale){
+    contentEl.appendChild(el('div','card', '<h2>Pick a scale</h2><p class="blurb">Choose a measure from the list on the left to open its worksheet.</p>'));
+    return;
+  }
+  current = id;
+  buildNav(document.getElementById('filterInput').value);
+  renderHead(scale);
+  switch(scale.type){
+    case 'items': renderItems(scale, scale); break;
+    case 'items10sections': renderItems10Sections(scale); break;
+    case 'grade': renderGrade(scale); break;
+    case 'time': renderTime(scale); break;
+    case 'distance': renderDistance(scale); break;
+    case 'distanceTime': renderDistanceTime(scale); break;
+    case 'sections': renderSections(scale); break;
+    case 'guide': renderGuide(scale); break;
+    case 'descriptor': renderDescriptor(scale); break;
+    case 'iciq': renderIciq(scale); break;
+    case 'koos': renderKoos(scale); break;
+    case 'pfdi': renderPfdi(scale); break;
+    case 'gmfm': renderGmfm(scale); break;
+    case 'pdms2': renderPdms2(scale); break;
+    default: contentEl.appendChild(el('div','card','Not implemented.'));
+  }
+}
+
+function onHash(){
+  const id = location.hash.replace('#','');
+  renderScale(id || null);
+}
+
+/* =========================================================================
+   PRINT HEADER (patient details + scale name) — filled just before printing
+   ========================================================================= */
+function escHtml(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function fillPrintHeader(){
+  const v = id => escHtml((document.getElementById(id)||{value:''}).value.trim());
+  const sc = SCALES.find(s=>s.id===current);
+  document.getElementById('printHeader').innerHTML =
+    '<div class="clinic">Ta\'heel · مركز تأهيل للعلاج الطبيعي</div>' +
+    '<div style="font-size:13px;margin-top:2px"><b>'+(sc? escHtml(sc.name) : 'Outcome Measures')+'</b></div>' +
+    '<table><tr><td class="k">Patient · المريض</td><td>'+v('pName')+'</td><td class="k">File no. · الملف</td><td>'+v('pFile')+'</td></tr>' +
+    '<tr><td class="k">Date · التاريخ</td><td>'+v('pDate')+'</td><td class="k">Therapist · الأخصائي</td><td>'+v('pTherapist')+'</td></tr></table>';
+}
+window.addEventListener('beforeprint', fillPrintHeader);
+(function(){ const d=document.getElementById('pDate'); if(d){ const t=new Date(); d.value=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); } })();
+
+window.addEventListener('hashchange', onHash);
+buildNav('');
+onHash();
+if(!location.hash){ renderScale(null); }
+</script>
+
+</body></html>
